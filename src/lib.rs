@@ -20,7 +20,6 @@ use std::{fs, time};
 pub mod types;
 mod jsontypes;
 mod fetcher;
-mod jsonstreamer;
 pub mod utils;
 mod resulttypes;
 

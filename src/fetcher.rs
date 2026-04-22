@@ -1,4 +1,3 @@
-use crate::jsonstreamer::stream_json_array;
 use crate::jsontypes::{ItemSchema, JsonSummaryLog, ShipJsonEntry, TransferJsonEntry};
 use crate::types::{PackedShipEntry, PackedTransferLog, ShipDataFile, ShipNameEntry, TransferSource, TransferZone};
 use crate::utils::{pack_ship_hex, packed_ship_hex_to_hash};
@@ -9,6 +8,7 @@ use indicatif::ProgressBar;
 use nohash_hasher::IntMap;
 use std::collections::HashMap;
 use std::fs::File;
+use std::io::Read;
 use std::path::Path;
 use std::str::FromStr;
 use std::time::Instant;
@@ -156,18 +156,21 @@ pub fn try_get_summary(year: u32, month: u32, day: u32, path: &Path) -> Option<J
 pub fn fetch_transfer(year: u32, month: u32, day: u32, count: u32, simplification_time: u32, progress_bar: &ProgressBar) -> TransferResult {
     let response = reqwest::blocking::get(format!("https://pub.drednot.io/prod/econ/{}_{}_{}/log.json.gz", year, month, day));
     let response = response.expect("Failed to fetch transfer log");
-    let stream = GzDecoder::new(response);
+    let bytes = response.bytes().expect("Failed to get bytes of transfer log");
+    let mut stream = GzDecoder::new(&bytes[..]);
+    let mut s: String = String::new();
+    stream.read_to_string(&mut s).expect("Failed to read to string");
+    let transfers: Vec<TransferJsonEntry> = serde_json::from_str(&s).expect("Failed to parse json log");
 
     // This will overallocate the number of needed packed transfer logs, but it's better to
     // overallocate than underallocate. We allocate half the amount of reported transfer logs
     let mut packed: Vec<PackedTransferLog> = Vec::with_capacity((count >> 1) as usize);
 
     let mut original_count = 0;
-    for result in stream_json_array::<TransferJsonEntry, _>(stream) {
+    for entry in transfers {
         original_count += 1;
-        let entry = result.expect("Failed to parse a transfer log");
         let src_str = entry.src.strip_suffix(" hurt").unwrap_or(&*entry.src);
-        // if it removes something then length's won't match
+        // if it removes something then length's won't match, speeeeedy check :3
         let hurt = src_str.len() != entry.src.len();
 
         let (src, src_lz) = if entry.src.starts_with("{") {
@@ -267,12 +270,15 @@ pub fn fetch_transfer(year: u32, month: u32, day: u32, count: u32, simplificatio
 /// Fetches a bunch of ships and return a hashmap
 pub fn fetch_ships(year: u32, month: u32, day: u32, count: u32) -> IntMap<u64, PackedShipEntry> {
     let response = reqwest::blocking::get(format!("https://pub.drednot.io/prod/econ/{}_{}_{}/ships.json.gz", year, month, day)).expect("Failed to fetch ship logs");
-    let gz = GzDecoder::new(response);
+    let bytes = response.bytes().expect("Failed to get bytes of ship log");
+    let mut stream = GzDecoder::new(&bytes[..]);
+    let mut s: String = String::new();
+    stream.read_to_string(&mut s).expect("Failed to read to string");
+    let ships: Vec<ShipJsonEntry> = serde_json::from_str(&s).expect("Failed to parse json log");
 
     let mut map: IntMap<u64, PackedShipEntry> = IntMap::with_capacity_and_hasher(count as usize, Default::default());
 
-    for result in stream_json_array::<ShipJsonEntry, _>(gz) {
-        let entry = result.expect("Failed to parse ship log");
+    for entry in ships {
         let (ship_hex, ship_lz) = pack_ship_hex(&*entry.hex_code);
         let ship_hash: u64 = packed_ship_hex_to_hash(ship_hex, ship_lz);
 
