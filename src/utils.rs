@@ -1,3 +1,5 @@
+/// This is the start of the file utils.rs
+
 use unicode_normalization::UnicodeNormalization;
 use unicode_casefold::UnicodeCaseFold;
 use unicode_general_category::{get_general_category, GeneralCategory};

@@ -1,3 +1,4 @@
+/// This is the start of the file pylib.rs
 use std::collections::HashSet;
 use std::path::Path;
 use pyo3::{pyclass, pymethods};
@@ -35,10 +36,6 @@ impl PyCosmogram {
     pub fn new(path: String) -> PyCosmogram {
         let inner = Cosmogram::new(Path::new(&path));
         PyCosmogram { inner }
-    }
-
-    pub fn reload(&mut self) {
-        self.inner.reload();
     }
 
     pub fn get_ship_data(&self, hex: String, include_rares: bool) -> (HashSet<ShipRecord>, Vec<(u32, f64)>, usize, usize) {

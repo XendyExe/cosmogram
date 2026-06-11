@@ -1,3 +1,5 @@
+/// This is the start of the file jsontypes.rs
+
 use std::collections::HashMap;
 use deepsize::DeepSizeOf;
 use serde::{Deserialize, Serialize};

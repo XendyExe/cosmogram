@@ -1,3 +1,5 @@
+/// This is the start of the file fetcher.rs
+
 use crate::jsontypes::{ItemSchema, JsonSummaryLog, ShipJsonEntry, TransferJsonEntry};
 use crate::types::{PackedShipEntry, PackedTransferLog, ShipDataFile, ShipNameEntry, TransferSource, TransferZone};
 use crate::utils::{pack_ship_hex, packed_ship_hex_to_hash};

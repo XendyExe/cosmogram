@@ -1,3 +1,4 @@
+/// This is the start of the file resulttypes.rs
 use std::hash::{Hash, Hasher};
 #[cfg(feature = "python")]
 use pyo3::pyclass;

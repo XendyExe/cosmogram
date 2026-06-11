@@ -1,3 +1,4 @@
+/// This is the start of the file lib.rs
 use crate::fetcher::{fetch, get_item_data};
 use crate::jsontypes::ItemSchema;
 use crate::resulttypes::{ShipRecord, TransferCountItemsResult, TransferOverviewResult};
@@ -30,6 +31,7 @@ pub mod pylib;
 pub const RARES: [u16; 5] = [102, 246, 305, 307, 306];
 
 /// This is the definition of "just throw more ram" at it until it works
+/// Cosmogram uses about 4gb ram
 pub struct Cosmogram {
     // total should use about 3 gb ram
     pub trans: Vec<Vec<PackedTransferLog>>,
@@ -185,11 +187,11 @@ impl Cosmogram {
             leaderboard_flux_rares_rankings: IntMap::with_capacity_and_hasher(0, Default::default()),
             leaderboard_flux_no_rares_rankings: IntMap::with_capacity_and_hasher(0, Default::default())
         };
-        cosmos.load_leaderboards(days);
+        cosmos.load_leaderboards();
         cosmos
     }
 
-    fn load_leaderboards(&mut self, days: usize) {
+    fn load_leaderboards(&mut self) {
         println!("Loading leaderboards...");
         self.leaderboard_flux_rares = self.accumulated_ships.par_iter().map(|(ship_key, last_index)| (*ship_key, self.get_networth(&self.ships[*last_index as usize][ship_key].items, is_hash_4_digit(*ship_key), true))).collect();
         self.leaderboard_flux_no_rares = self.accumulated_ships.par_iter().map(|(ship_key, last_index)| (*ship_key, self.get_networth(&self.ships[*last_index as usize][ship_key].items, false, false))).collect();
@@ -211,11 +213,6 @@ impl Cosmogram {
             .collect();
 
         println!("Done!")
-    }
-
-    /// Attempts to load more, updated data
-    pub fn reload(&mut self) {
-
     }
 
     pub fn get_ship_worth(&self, hex: &str) -> (f64, f64) {
@@ -455,7 +452,7 @@ impl Cosmogram {
 
     pub fn get_transfers_by_src(&self, src: u32, lz: u8, start_time: u32, end_time: u32) -> Vec<TransferLog> {
         let hash = packed_ship_hex_to_hash(src, lz);
-        let src_name = self.get_latest_name(src, lz).unwrap();
+        let src_name = self.get_latest_name(src, lz).unwrap_or("!! UNKNOWN_NAME !!".to_string());
 
         // multithreading my beloved <3
         let mut packed_logs: Vec<_> = (0..self.sorted_src_trans.len())
@@ -465,7 +462,7 @@ impl Cosmogram {
                 let logs = &self.trans[i];
                 let length = logs.len();
                 let mut transfer_logs = Vec::new();
-                // binary search to find the instance of the ship we are looking for
+
                 let mut search_start_bound = 0;
                 let mut search_end_bound = (length - 1) as i32;
                 let mut result = None;
@@ -694,41 +691,3 @@ impl Cosmogram {
 }
 
 const TRANSFER_END_STUFF: &str = "────────── ──── ──── ─── ─── ─── ── ── ── ── ─ ─ ─ ─ ─";
-
-use deepsize::DeepSizeOf;
-impl Cosmogram {
-    pub fn print_memory_usage(&self) {
-        let mb = |bytes: usize| bytes as f64 / 1024.0 / 1024.0;
-
-        println!("=== Cosmogram Memory Usage ===");
-        println!("trans:                      {:.2} MB", mb(self.trans.deep_size_of()));
-        println!("sorted_src_trans:           {:.2} MB", mb(self.sorted_src_trans.deep_size_of()));
-        println!("sorted_dst_trans:           {:.2} MB", mb(self.sorted_dst_trans.deep_size_of()));
-        println!("accumulated_ships:          {:.2} MB", mb(self.accumulated_ships.deep_size_of()));
-        println!("ships:                      {:.2} MB", mb(self.ships.deep_size_of()));
-        println!("ship_names:                 {:.2} MB", mb(self.ship_names.deep_size_of()));
-        println!("items:                      {:.2} MB", mb(self.items.deep_size_of()));
-        println!("item_worth:                 {:.2} MB", mb(self.item_worth.deep_size_of()));
-        println!("all_ships:                  {:.2} MB", mb(self.all_ships.deep_size_of()));
-        println!("leaderboard_flux_rares:     {:.2} MB", mb(self.leaderboard_flux_rares.deep_size_of()));
-        println!("leaderboard_flux_no_rares:  {:.2} MB", mb(self.leaderboard_flux_no_rares.deep_size_of()));
-        println!("lb_rares_rankings:          {:.2} MB", mb(self.leaderboard_flux_rares_rankings.deep_size_of()));
-        println!("lb_no_rares_rankings:       {:.2} MB", mb(self.leaderboard_flux_no_rares_rankings.deep_size_of()));
-
-        let total = self.trans.deep_size_of()
-            + self.sorted_src_trans.deep_size_of()
-            + self.sorted_dst_trans.deep_size_of()
-            + self.accumulated_ships.deep_size_of()
-            + self.ships.deep_size_of()
-            + self.ship_names.deep_size_of()
-            + self.items.deep_size_of()
-            + self.item_worth.deep_size_of()
-            + self.all_ships.deep_size_of()
-            + self.leaderboard_flux_rares.deep_size_of()
-            + self.leaderboard_flux_no_rares.deep_size_of()
-            + self.leaderboard_flux_rares_rankings.deep_size_of()
-            + self.leaderboard_flux_no_rares_rankings.deep_size_of();
-        println!("------------------------------");
-        println!("TOTAL (struct fields):      {:.2} MB", mb(total));
-    }
-}

@@ -1,3 +1,5 @@
+/// This is the start of the file types.rs
+
 use crate::utils::{packed_hex_to_string, packed_ship_hex_to_hash};
 use bytemuck::{Pod, Zeroable};
 use chrono::DateTime;
@@ -202,11 +204,22 @@ pub enum TransferZone {
     FreeportIII = 12,
     #[strum(serialize = "Combat Simulator")]
     CombatSimulator = 13,
-    // Super Special Event Zone, but shorter
     #[strum(serialize = "Super Special Event Zone")]
     SuperSpecialEventZone = 14,
     #[strum(serialize = "Freeport")]
-    Freeport = 15
+    Freeport = 15,
+    #[strum(serialize = "Finch I")]
+    FinchI = 16,
+    #[strum(serialize = "Finch II")]
+    FinchII = 17,
+    #[strum(serialize = "Finch III")]
+    FinchIII = 18,
+    #[strum(serialize = "Sparrow I")]
+    SparrowI = 19,
+    #[strum(serialize = "Sparrow II")]
+    SparrowII = 20,
+    #[strum(serialize = "Sparrow III")]
+    SparrowIII = 21,
 }
 
 #[repr(u32)]
